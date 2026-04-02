@@ -1,31 +1,86 @@
--- إنشاء واجهة التحكم
-local ScreenGui = Instance.new("ScreenGui")
-local ToggleButton = Instance.new("TextButton")
 
-ScreenGui.Parent = game:GetService("CoreGui")
-ToggleButton.Parent = ScreenGui
-ToggleButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
-ToggleButton.Position = UDim2.new(0.1, 0, 0.1, 0)
-ToggleButton.Size = UDim2.new(0, 100, 0, 40)
-ToggleButton.Text = "Aimbot: ON"
-ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-ToggleButton.Draggable = true
-
--- إعدادات التسبيق (هون السر)
+-- إعدادات السكربت
 local Settings = {
-    Enabled = true,
+    Enabled = false,
     AimPart = "Head",
-    -- هيدي القيمة بتحدد قديه يسبق الرصاصة (عدلها إذا الرصاص لسه بيجي ورا)
-    PredictionVelocity = 0.185, 
-    FOV = 200
+    PredictionAmount = 0.22, 
+    FOV = 250
 }
 
-ToggleButton.MouseButton1Click:Connect(function()
-    Settings.Enabled = not Settings.Enabled
-    ToggleButton.Text = Settings.Enabled and "Aimbot: ON" or "Aimbot: OFF"
-    ToggleButton.BackgroundColor3 = Settings.Enabled and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0)
+-- إنشاء الواجهة (UI)
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local ToggleAimbot = Instance.new("TextButton")
+local OpenCloseBtn = Instance.new("TextButton")
+local StatusLabel = Instance.new("TextLabel")
+
+-- إعدادات الـ ScreenGui
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.Name = "AliAimbotUI"
+
+-- زر الفتح والإغلاق (الصغير اللي بيضل عالشاشة)
+OpenCloseBtn.Name = "OpenCloseBtn"
+OpenCloseBtn.Parent = ScreenGui
+OpenCloseBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+OpenCloseBtn.Position = UDim2.new(0, 10, 0.4, 0)
+OpenCloseBtn.Size = UDim2.new(0, 50, 0, 50)
+OpenCloseBtn.Text = "Menu"
+OpenCloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenCloseBtn.Draggable = true
+
+-- القائمة الرئيسية (الجدول)
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.BorderSizePixel = 2
+MainFrame.Position = UDim2.new(0.3, 0, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 200, 0, 150)
+MainFrame.Visible = false -- بتبلش مخفية
+MainFrame.Draggable = true
+
+-- العنوان
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Title.Text = "Ali Aimbot - V2"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+-- زر تشغيل الإيم بوت داخل الجدول
+ToggleAimbot.Parent = MainFrame
+ToggleAimbot.Position = UDim2.new(0.1, 0, 0.3, 0)
+ToggleAimbot.Size = UDim2.new(0.8, 0, 0, 40)
+ToggleAimbot.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+ToggleAimbot.Text = "Aimbot: OFF"
+ToggleAimbot.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+-- نص الحالة
+StatusLabel.Parent = MainFrame
+StatusLabel.Position = UDim2.new(0, 0, 0.7, 0)
+StatusLabel.Size = UDim2.new(1, 0, 0, 30)
+StatusLabel.Text = "Status: Waiting..."
+StatusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+StatusLabel.BackgroundTransparency = 1
+
+-- برمجة الأزرار
+OpenCloseBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
 end)
 
+ToggleAimbot.MouseButton1Click:Connect(function()
+    Settings.Enabled = not Settings.Enabled
+    if Settings.Enabled then
+        ToggleAimbot.Text = "Aimbot: ON"
+        ToggleAimbot.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+        StatusLabel.Text = "Status: Active"
+    else
+        ToggleAimbot.Text = "Aimbot: OFF"
+        ToggleAimbot.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+        StatusLabel.Text = "Status: Paused"
+    end
+end)
+
+-- كود الإيم بوت المطور مع التسبيق (نفس اللي جربناه)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
@@ -52,27 +107,13 @@ end
 RunService.RenderStepped:Connect(function()
     if not Settings.Enabled then return end
     local target = GetClosestPlayer()
-    
     if target and target.Character and target.Character:FindFirstChild(Settings.AimPart) then
         local targetPart = target.Character[Settings.AimPart]
         local targetVelocity = target.Character.HumanoidRootPart.Velocity
-        local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        local distance = (targetPart.Position - Camera.CFrame.Position).Magnitude
         
-        if myRoot then
-            -- حساب المسافة بينك وبين الخصم
-            local distance = (targetPart.Position - myRoot.Position).Magnitude
-            
-            -- معادلة التسبيق: الموقع الحالي + (السرعة * المسافة * معامل التنبؤ)
-            -- هيدا بيخلي الإيم يوجه "قدام" اللاعب بمقدار حركته
-            local predictedPosition = targetPart.Position + (targetVelocity * (distance / 1000) * Settings.PredictionVelocity)
-            
-            -- إذا كان الخصم في سيارة (سرعة عالية)، بنزيد التسبيق شوي زيادة
-            if targetVelocity.Magnitude > 40 then
-                predictedPosition = targetPart.Position + (targetVelocity * (distance / 1000) * (Settings.PredictionVelocity * 1.25))
-            end
-
-            -- توجيه الكاميرا للموقع "المتوقع" وليس الموقع الحالي
-            Camera.CFrame = CFrame.new(Camera.CFrame.Position, predictedPosition)
-        end
+        -- تسبيق الحركة
+        local predict = targetPart.Position + (targetVelocity * Settings.PredictionAmount * (distance / 100))
+        Camera.CFrame = CFrame.new(Camera.CFrame.Position, predict)
     end
 end)
